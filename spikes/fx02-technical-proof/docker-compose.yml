@@ -1,0 +1,15 @@
+# Local Postgres for the proof, on a Flux-own port bound to this machine only.
+# docker compose up -d   (Docker Desktop on Windows, or the dev container)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: flux
+      POSTGRES_PASSWORD: flux-proof-password
+      POSTGRES_DB: flux
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - flux-proof-pg:/var/lib/postgresql/data
+volumes:
+  flux-proof-pg:
