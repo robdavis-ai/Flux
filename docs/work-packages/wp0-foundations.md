@@ -1,150 +1,161 @@
-# WP0: Foundations and technical proof
+# WP0: Technical proof (narrow)
 
 | Field | Value |
 | --- | --- |
 | Package ID | WP0 |
-| Status | Draft (awaiting scope approval) |
+| Status | Draft v0.2 (revised after architecture review, awaiting scope approval) |
 | Owner (approver) | Rob Davis |
-| Builder | Claude, with the same structure Copilot would use |
-| Branch | `wp0-foundations` |
-| Related design | Flux design pack v0.1: sections 1 (deployment, James, POC hosting), 5 (data model), 6 (contracts), 7 (permissions), 8 (backlog) |
+| Builder | Claude, using the same structure and instructions Copilot uses |
+| Branch | `wp0-technical-proof` |
+| Related design | Flux design pack v0.2: Copilot, independence and tenant principles; section 1 (James, POC hosting); section 6 (worker contract); 8a (work packages); `docs/acceptance/acceptance-checks.md` |
 
 ## 1. Purpose and capability
 
-Prove that the chosen architecture works end to end before any business feature is built: a signed-in user opens Flux from the "Flux – Development" SharePoint site, the page calls the Flux Core API on Rob's desktop as that user, the API enforces project membership, and the worker reaches James and gets a response. Also lays down the repository, schema and test harness every later package uses. Belongs to Flux Core (platform), supporting CAP-01 and CAP-02.
+Prove the architecture before building features. A signed-in user opens Flux from the "Flux – Development" SharePoint site, the page calls the Flux Core API on Rob's desktop as that user, a second identity is refused and audited, and a minimal worker fixture gets an authenticated result from local James. Flux Core platform, supporting CAP-01 and CAP-02.
+
+The full Core schema (FX-04) is deliberately not built here. It follows once this proof passes and the freeze ADRs are signed off.
 
 ## 2. Scope
 
 **In scope**
 
-- FX-01: repository structure, CI (GitHub Actions), dev container with PostgreSQL and a James stub, `.env.example`, expanded `.github/copilot-instructions.md`, README setup steps, synthetic "Project Kestrel" seed data.
-- FX-02: technical proof: SPFx app page calls the local API with a delegated token; worker claims a stub job and calls James.
-- FX-03: Flux app registration, API scope, SPFx permission request, consent briefing note.
-- FX-04: full Core schema and migrations (all pilot entities).
-- FX-05: authorisation layer on every route and audit of denials.
-- FX-06: SPFx workspace shell with project switcher and empty Meetings and Actions pages.
+- FX-01 (foundation part): repo structure in the existing layout (`apps/spfx`, `apps/api`, `apps/worker`, `packages/contracts`, `docs/`), GitHub Actions CI, dev container with PostgreSQL and a James stub, `.env.example`, expanded `.github/copilot-instructions.md`, README with one path from clone to change, pinned versions ADR.
+- FX-03: "Flux API" app registration with delegated scope `Flux.Access`, app role `Flux.Worker`, SPFx permission request, R1 briefing and written acceptance.
+- FX-02 in three stages:
+  - (a) Connectivity: the SPFx page reaches `GET /health` on the local API over trusted HTTPS.
+  - (b) Identity: after FX-03, `GET /v1/me/projects` succeeds for a member and is refused and audited for the second identity.
+  - (c) Worker round trip: a minimal job fixture table, `claim` and `result` with lease fields, one real call to Ollama on `127.0.0.1:11435`.
+- FX-05 and FX-06 for WP0 routes only: token validation (tenant, audience, scope), membership check, audit of denials, SPFx shell with project switcher.
+- Bootstrap command `flux-admin bootstrap` creating the first programme, project and Admin membership.
 
 **Out of scope**
 
-- Import, parsing and drafting (WP1). Review screen (WP2). Publishing and the Actions register content (WP3). Hosting off the desktop (WP6, D06).
+- Full schema, import, parsing, drafting, job runner with retries (WP1). Review and publish (WP2). Actions register (WP3). Second tenant and independence (WP4). Hosting off the desktop (D06).
 
 ## 3. Users and roles
 
-| Role | What they do in this package |
-| --- | --- |
-| Programme Admin (Rob) | Signs in, sees the test project, manages membership via seed data |
-| Project Reader (second test account) | Used to prove a non-member sees nothing |
-| Worker service identity | Claims a test job and reports a result |
+| Role | Who | What they do in this package |
+| --- | --- | --- |
+| Tenant admin | Rob Davis | Creates site and app registration, accepts R1 in writing, grants consent, uploads the package |
+| Programme Admin and member | Rob's normal account | Signs in and sees the test project |
+| Second test identity | Non-admin test account (Q-13) | Proves refusal and audit |
+| Worker identity | `Flux.Worker` client credentials | Claims and completes the fixture job |
+| Operator | Any authorised person running the checkpoint script | Runs the checkpoint without Claude |
 
 ## 4. Workflow
 
-1. User opens the Flux page on the "Flux – Development" site (SharePoint).
-2. SPFx obtains a token for the Flux API scope and calls `GET /v1/me/projects` (SharePoint to Flux Core).
-3. Flux Core validates the token, looks up membership and returns permitted projects; the shell shows the project switcher.
-4. A test job is queued by a seed script (Flux Core).
-5. The worker, signed in with its own identity, calls `POST /v1/worker/jobs/claim`, sends a fixed synthetic prompt to Ollama on `127.0.0.1:11435`, and posts the result (worker to James to Flux Core).
-6. The shell shows the job as done.
+1. Operator starts PostgreSQL, API and worker with the documented script (desktop).
+2. User opens the Flux page on "Flux – Development" (SharePoint).
+3. Stage (a): page calls `/health` over HTTPS on localhost.
+4. Stage (b): SPFx gets a token for `Flux.Access` and calls `/v1/me/projects`; Core checks issuer, tenant, audience and scope, then membership, and returns projects or 403 with an audit event.
+5. Stage (c): a seed command inserts one fixture job. The worker claims it (atomic claim returns jobId, leaseId, leaseExpiresAt), sends a fixed synthetic prompt to James, and submits the result with jobId and leaseId. Core records it once; a repeat submission returns the same outcome.
 
 **Exceptions**
 
 | Condition | Expected behaviour |
 | --- | --- |
-| Browser blocks the call to localhost (certificate or local-network rules) | Clear error in the page; runbook step to fix; FX-02 fails until resolved |
-| Token missing, expired or wrong audience | 401 with `not_authenticated`; audited |
-| User not a member of any project | Empty switcher and an explanatory message; audited |
-| James not running | Job stays `waiting_for_ai`; worker retries with backoff |
-| Port clash with Steve or James | Startup fails with a message naming the port; Flux ports are configuration |
+| Browser blocks the localhost call (certificate, local-network rule, CORS) | Clear error; follow the runbook. If policy cannot be changed, use the documented fallback HTTPS path below |
+| Token from another tenant, wrong audience or missing scope | 401, audited |
+| Signed-in user with no membership | Empty switcher with a message; 403 on direct calls; audited |
+| James not running | Fixture job reported `waiting_for_ai`; retried when James is back |
+| Lease expired before result | Result refused as `stale_result` |
+| Configured AI URL not loopback | Worker refuses to start |
+| Port in use by Steve or James | Startup fails naming the port; ports are configuration |
+
+**Fallback HTTPS path.** If the browser or a policy blocks a public site calling loopback, map a local hostname (for example `flux.localtest` in the hosts file) to 127.0.0.1 with a locally trusted certificate and set the API URL tenant property to it. If that is also blocked, record the blocker as a WP0 finding and raise D06 early rather than open the desktop to the internet.
 
 ## 5. Inputs
 
 | Input | Source | Format and limits | Validation |
 | --- | --- | --- | --- |
-| User sign-in | Entra ID, RPD Services tenant | Delegated access token | Signature, issuer, audience, expiry |
-| Configuration | `.env` on the desktop | See `.env.example` | Startup check, fails fast on missing values |
-| Seed data | `db/seed/kestrel` | Synthetic only | Marked as invented in the README |
+| User sign-in | Entra ID, RPD Services tenant | Delegated token for `Flux.Access` | Signature, issuer, tenant, audience, scope, expiry |
+| Worker sign-in | Entra ID client credentials | App token with role `Flux.Worker` | Same, plus role and project grant |
+| Configuration | `.env` on the desktop; SPFx tenant properties | See `.env.example` | Fails fast on missing or non-loopback AI URL |
+| Seed data | `db/seed/kestrel` | Synthetic only | Marked as invented |
 
 ## 6. Outputs
 
 | Output | Destination | Format | Who can see it |
 | --- | --- | --- | --- |
-| Project list | SPFx shell | JSON from API | Members only |
-| Job result | Database (`processing_job`) | JSON | Admin |
-| Audit events | Database (`audit_event`) | Rows, no transcript text | Admin |
-| SPFx package | Repo build artefact, uploaded to the app catalog | `.sppkg` | Tenant admin |
+| Project list | SPFx shell | JSON | Members only |
+| Fixture job result | `job_fixture` table | JSON, model name and digest | Admin |
+| Audit events | `audit_event` | Rows, no transcript text | Admin |
+| SPFx package | Release artefact | `.sppkg` | Tenant admin |
+| Evidence | `docs/runbooks/wp0-evidence/` | Screenshots, logs, test output | Repository readers |
 
 ## 7. Integrations and data sources
 
 | System | Direction | How | Credentials and where they live |
 | --- | --- | --- | --- |
-| SharePoint Online (RPD Services) | Hosts the page | SPFx package in the app catalog | None in code |
-| Entra ID | Sign-in and tokens | App registration "Flux API" with a delegated scope | Tenant and client IDs in `.env` only |
-| PostgreSQL (local) | Read and write | Connection string | `.env` on the desktop; dev container uses throwaway credentials |
-| James (Ollama, 127.0.0.1:11435) | Worker calls it | Ollama HTTP API | None; localhost only |
+| SharePoint Online (RPD Services) | Hosts the page | `.sppkg` in the app catalogue; API URL from tenant properties | None in code |
+| Entra ID | Tokens | "Flux API" registration, scope `Flux.Access`, role `Flux.Worker` | Tenant and client IDs in `.env`; worker secret or certificate outside the repo |
+| PostgreSQL (local) | Read and write | Connection string | `.env`; dev container uses throwaway credentials |
+| James (Ollama, 127.0.0.1:11435) | Worker calls it | Ollama HTTP API | None; loopback only |
 
 ## 8. Data model changes
 
-Initial migration `0001_core_schema` creating Programme, Project, Membership, Meeting, Source, TranscriptVersion, TranscriptSegment, ProcessingJob, Proposal, Approval, Publication, ProjectAction, AuditEvent, as in design pack section 5, including the unique constraint on `publication_key` and `project_id` on every table.
+Migration `0001_wp0_minimal`: `programme`, `project`, `membership`, `audit_event`, `job_fixture` (job_id, project_id, lease_id, lease_expires_at, state, result, model_name, model_digest, submitted_lease_id). Composite foreign keys on (project_id, id). The full schema is migration `0002` in WP1.
 
 ## 9. Permissions
 
-| Action | Admin | Reviewer | Contributor | Reader | Not a member | Service |
-| --- | --- | --- | --- | --- | --- | --- |
-| See project in switcher | Yes | Yes | Yes | Yes | No (audited) | No |
-| Claim and complete a job | No | No | No | No | No | Worker only |
-| Read audit | Yes | No | No | No | No | No |
+| Action | Admin | Member | Not a member | Worker |
+| --- | --- | --- | --- | --- |
+| `GET /v1/me/projects` | Own projects | Own projects | Empty list | No |
+| `GET /health` | Yes | Yes | Yes | Yes |
+| Claim and submit fixture job | No | No | No | Granted projects only |
+| Read audit | Yes | No | No | No |
 
 ## 10. AI and James use
 
-- Calls James once per test job with a fixed synthetic prompt, to prove connectivity only.
-- Contract: a minimal `flux.james.ping/1`; the real `flux.james.draft/1` arrives in WP1.
-- Model: `gpt-oss:20b` from configuration (`FLUX_AI_MODEL`), endpoint from `FLUX_AI_BASE_URL`.
-- No hosted AI calls at runtime; CI fails on any Anthropic or other hosted-AI SDK in dependencies.
+- One fixed synthetic prompt per fixture job, to prove connectivity and the lease contract.
+- Model `gpt-oss:20b` from `FLUX_AI_MODEL`; endpoint from `FLUX_AI_BASE_URL`, which must be loopback.
+- The worker records the model name and Ollama digest.
+- No hosted AI at runtime; CI fails if a hosted-AI SDK appears in dependencies.
 
 ## 11. Acceptance checks
 
 | Check | Pass condition | Evidence |
 | --- | --- | --- |
-| WP0-1 | From the SharePoint page on Rob's desktop, a signed-in member sees only their test project | Screen recording |
-| WP0-2 | A second test account that is not a member sees no project, and direct API calls return 403, audited | Test output and audit rows |
-| WP0-3 | Worker completes a test job using real James on the desktop | Job row and log excerpt |
-| WP0-4 | All automated tests pass in the dev container with the James stub on a clean machine | CI run link |
-| WP0-5 | No tenant IDs, URLs, emails or hosted-AI SDKs in source | CI scan result |
-| A04 (route level) | Every route rejects a non-member | Authorisation test report |
+| WP0-1 | Signed-in member's browser call from the SharePoint page succeeds and shows only their project | Screen recording and API log |
+| WP0-2 | Second identity is refused on the page and on direct calls, with audit rows | Test output and audit rows |
+| WP0-3 | Worker fixture: atomic claim, one authenticated result from real James, duplicate submission returns the same outcome, expired lease refused | Job row, log excerpt, test output |
+| WP0-4 | All automated tests pass in the dev container with the James stub on a clean machine, following only the README | CI run and a clean-machine run |
+| WP0-5 | No tenant values, URLs, emails or hosted-AI SDKs in source | CI scan |
+| A04 (WP0 routes) | Every WP0 route refuses non-members and wrong-tenant tokens | Authorisation test report |
 
 ## 12. Test approach
 
 **Automated (CI, dev container, James stub)**
 
-- Lint and type-check all packages.
-- Migrations up and down on an empty database.
-- Authorisation tests for every route and role, including non-member.
-- Token validation tests with locally signed test tokens.
-- Worker contract test against the James stub.
-- SPFx build and package.
-- Repository scan for tenant values and hosted-AI SDKs.
+- Lint, type check, build and SPFx package.
+- Token validation with locally signed test tokens: right tenant, wrong tenant, wrong audience, missing scope.
+- Authorisation tests for every WP0 route and role.
+- Fixture contract tests: atomic claim, lease expiry, idempotent submission, stale result.
+- Repository scans for tenant values and hosted-AI SDKs.
 
-**Rob's checkpoint (one session, about 60 to 90 minutes, scripted in `docs/runbooks/wp0-checkpoint.md`)**
+**Checkpoint (script in `docs/runbooks/wp0-checkpoint.md`, any authorised operator)**
 
-1. Create the "Flux – Development" site and confirm the app catalog exists.
-2. Create the Flux app registration from the documented settings and grant admin consent.
-3. Upload the `.sppkg` and approve the API permission request.
-4. Install and trust the local HTTPS certificate; start PostgreSQL, API and worker with the provided script.
-5. Open the page, allow local-network access if prompted, and record WP0-1.
-6. Sign in as the second test account and confirm WP0-2.
-7. Start James and confirm WP0-3; recheck GPU pinning.
+1. Confirm the app catalogue and create the "Flux – Development" site.
+2. Create the "Flux API" registration from the documented settings; record R1 acceptance; grant consent.
+3. Upload the `.sppkg`; approve the API permission request; set the API URL tenant property.
+4. Install and trust the local certificate; start the stack; check CORS and token audience.
+5. Stage (a), then (b) with the member and the second identity, then (c) with real James. Recheck GPU pinning.
+6. Save evidence to `docs/runbooks/wp0-evidence/`.
 
-## 13. Dependencies
+## 13. Dependencies (entry gate)
 
 - Repository `robdavis-ai/flux` (done).
-- D01 tenant and consent (done), Q-12 POC hosting on the desktop (done).
-- A second test account in the RPD Services tenant.
+- ADRs agreed: PostgreSQL, pinned SPFx, Node and npm versions, repo layout.
+- Rob named as tenant admin and R1 accepted in writing.
+- Second test identity available (Q-13).
+- D01 (done), Q-12 POC hosting on the desktop (done).
 
 ## 14. Open questions
 
 | ID | Question | Blocks |
 | --- | --- | --- |
-| Q-13 | Can a second (non-admin) test account be created in the RPD Services tenant for isolation tests? | WP0-2 |
-| Q-14 | PostgreSQL on the desktop via Docker Desktop or a native install? | Checkpoint step 4 |
+| Q-13 | Can a second, non-admin test account be created in the RPD Services tenant? | Entry gate |
+| Q-14 | Docker Desktop alongside the James GPU setup, or native PostgreSQL? | Checkpoint step 4 |
 
 ## 15. Sign-off
 
@@ -152,5 +163,7 @@ Initial migration `0001_core_schema` creating Programme, Project, Membership, Me
 | --- | --- | --- | --- |
 | Scope approved (build may start) | Rob Davis | | |
 | CI green on package branch | Builder | | |
-| Checkpoint completed | Rob Davis | | |
-| Package signed off, merged and tagged `wp0-done` | Rob Davis | | |
+| Checkpoint completed | Operator | | |
+| Exit gate evidence reviewed; merged and tagged `wp0-done` | Rob Davis | | |
+
+After sign-off, write the freeze ADRs (identity and membership bootstrap, project integrity, worker lease contract, evidence store, approval and publication semantics) for Rob's review before WP1 starts.
