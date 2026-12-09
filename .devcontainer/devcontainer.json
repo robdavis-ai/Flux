@@ -1,0 +1,17 @@
+{
+  "name": "Flux",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/flux",
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "vitest.explorer"]
+    }
+  },
+  "forwardPorts": [7443],
+  "postCreateCommand": "cd spikes/fx02-technical-proof && npm ci && cp -n .env.dev.example .env || true",
+  "remoteEnv": {
+    "FLUX_TEST_DATABASE_URL": "postgres://flux:flux-proof-password@127.0.0.1:55432/flux"
+  }
+}
