@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flux.james.draft.request/1",
+  "title": "flux.james.draft v1 request (worker to James)",
+  "description": "Design pack section 6. Sent once per transcript chunk; chunkIndex and chunkCount added for the 16k context.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "jobId", "projectContext", "transcriptVersionId", "segments", "want", "chunkIndex", "chunkCount"],
+  "properties": {
+    "contract": { "const": "flux.james.draft/1" },
+    "jobId": { "type": "string", "minLength": 1 },
+    "projectContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projectCode", "members", "today"],
+      "properties": {
+        "projectCode": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "today": { "type": "string", "format": "date", "description": "Meeting date, used to resolve relative dates such as 'Friday'." }
+      }
+    },
+    "transcriptVersionId": { "type": "string" },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["segmentId", "speaker", "text"],
+        "properties": {
+          "segmentId": { "type": "string" },
+          "speaker": { "type": "string" },
+          "startMs": { "type": ["integer", "null"] },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "want": { "type": "array", "items": { "enum": ["action"] } },
+    "chunkIndex": { "type": "integer", "minimum": 0 },
+    "chunkCount": { "type": "integer", "minimum": 1 }
+  }
+}
