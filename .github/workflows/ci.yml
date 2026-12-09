@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-checks:
+    name: Repository checks (tenant independence, no hosted AI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Scanner self-tests
+        run: npm run test:scan
+      - name: Identifier and hosted-AI scans
+        env:
+          # Optional repository variable: comma-separated tenant-specific terms that must never appear
+          # in the repository (e.g. a tenant's short name). Set under Settings > Secrets and variables > Actions > Variables.
+          FLUX_SCAN_DENYLIST: ${{ vars.FLUX_SCAN_DENYLIST }}
+        run: npm run scan
+
+  proof-fx02-tests:
+    name: FX-02 proof - API, worker, James stub
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spikes/fx02-technical-proof
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: flux
+          POSTGRES_PASSWORD: flux-ci-password
+          POSTGRES_DB: flux
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flux" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: spikes/fx02-technical-proof/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          FLUX_TEST_DATABASE_URL: postgres://flux:flux-ci-password@127.0.0.1:5432/flux
+
+  proof-fx02-spfx:
+    name: FX-02 proof - SharePoint package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spikes/fx02-technical-proof/spfx
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: spikes/fx02-technical-proof/spfx/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flux-technical-proof-sppkg
+          path: spikes/fx02-technical-proof/spfx/sharepoint/solution/flux-technical-proof.sppkg
+          if-no-files-found: error

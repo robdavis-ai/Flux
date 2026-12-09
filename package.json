@@ -1,0 +1,14 @@
+{
+  "name": "flux",
+  "private": true,
+  "description": "Flux repository root. Holds repository-wide checks; application code lives under apps/ once the design pack is approved, and throwaway proofs live under spikes/.",
+  "engines": {
+    "node": ">=22.14.0 <23.0.0"
+  },
+  "scripts": {
+    "scan": "npm run scan:identifiers && npm run scan:hosted-ai",
+    "scan:identifiers": "node tools/scan/check-identifiers.mjs",
+    "scan:hosted-ai": "node tools/scan/check-no-hosted-ai.mjs",
+    "test:scan": "node --test tools/scan/scan.test.mjs"
+  }
+}
