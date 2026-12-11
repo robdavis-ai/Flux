@@ -20,7 +20,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 **In scope**
 
 - FX-01 (foundation part): repo structure in the existing layout (`apps/spfx`, `apps/api`, `apps/worker`, `packages/contracts`, `docs/`), GitHub Actions CI, dev container with PostgreSQL and a James stub, `.env.example`, expanded `.github/copilot-instructions.md`, README with one path from clone to change, pinned versions ADR.
-- FX-03: "Flux API" app registration with delegated scope `Flux.Access`, app role `Flux.Worker`, SPFx permission request, R1 briefing and written acceptance.
+- FX-03: "Flux API" app registration with delegated scope `access_as_user`, app role `Flux.Worker`, SPFx permission request, R1 briefing and written acceptance.
 - FX-02 in three stages:
   - (a) Connectivity: the SPFx page reaches `GET /health` on the local API over trusted HTTPS.
   - (b) Identity: after FX-03, `GET /v1/me/projects` succeeds for a member and is refused and audited for the second identity.
@@ -47,7 +47,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 1. Operator starts PostgreSQL, API and worker with the documented script (desktop).
 2. User opens the Flux page on "Flux – Development" (SharePoint).
 3. Stage (a): page calls `/health` over HTTPS on localhost.
-4. Stage (b): SPFx gets a token for `Flux.Access` and calls `/v1/me/projects`; Core checks issuer, tenant, audience and scope, then membership, and returns projects or 403 with an audit event.
+4. Stage (b): SPFx gets a token for `access_as_user` and calls `/v1/me/projects`; Core checks issuer, tenant, audience and scope, then membership, and returns projects or 403 with an audit event.
 5. Stage (c): a seed command inserts one fixture job. The worker claims it (atomic claim returns jobId, leaseId, leaseExpiresAt), sends a fixed synthetic prompt to James, and submits the result with jobId and leaseId. Core records it once; a repeat submission returns the same outcome.
 
 **Exceptions**
@@ -68,7 +68,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 
 | Input | Source | Format and limits | Validation |
 | --- | --- | --- | --- |
-| User sign-in | Entra ID, RPD Services tenant | Delegated token for `Flux.Access` | Signature, issuer, tenant, audience, scope, expiry |
+| User sign-in | Entra ID, RPD Services tenant | Delegated token for `access_as_user` | Signature, issuer, tenant, audience, scope, expiry |
 | Worker sign-in | Entra ID client credentials | App token with role `Flux.Worker` | Same, plus role and project grant |
 | Configuration | `.env` on the desktop; SPFx tenant properties | See `.env.example` | Fails fast on missing or non-loopback AI URL |
 | Seed data | `db/seed/kestrel` | Synthetic only | Marked as invented |
@@ -88,7 +88,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 | System | Direction | How | Credentials and where they live |
 | --- | --- | --- | --- |
 | SharePoint Online (RPD Services) | Hosts the page | `.sppkg` in the app catalogue; API URL from tenant properties | None in code |
-| Entra ID | Tokens | "Flux API" registration, scope `Flux.Access`, role `Flux.Worker` | Tenant and client IDs in `.env`; worker secret or certificate outside the repo |
+| Entra ID | Tokens | "Flux API" registration, scope `access_as_user`, role `Flux.Worker` | Tenant and client IDs in `.env`; worker secret or certificate outside the repo |
 | PostgreSQL (local) | Read and write | Connection string | `.env`; dev container uses throwaway credentials |
 | James (Ollama, 127.0.0.1:11435) | Worker calls it | Ollama HTTP API | None; loopback only |
 
@@ -145,8 +145,8 @@ Migration `0001_wp0_minimal`: `programme`, `project`, `membership`, `audit_event
 ## 13. Dependencies (entry gate)
 
 - Repository `robdavis-ai/flux` (done).
-- ADRs agreed: PostgreSQL, pinned SPFx, Node and npm versions, repo layout.
-- Rob named as tenant admin and R1 accepted in writing.
+- ADRs agreed: 0004 (PostgreSQL 16, repo layout, Node 22 and SPFx 1.24.2), 0005 (scope `access_as_user`, role `Flux.Worker`) — done 11 Dec.
+- Rob named as tenant admin and R1 accepted in writing (ADR 0006, 11 Dec).
 - Second test identity available (Q-13, done 11 Dec).
 - D01 (done), Q-12 POC hosting on the desktop (done).
 
