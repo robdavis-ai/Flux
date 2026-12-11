@@ -154,7 +154,7 @@ Migration `0001_wp0_minimal` (`db/migrations/`): `programme`, `project` (with `o
 
 | ID | Question | Blocks |
 | --- | --- | --- |
-| Q-14 | Docker Desktop alongside the James GPU setup, or native PostgreSQL? | Checkpoint step 4 |
+| Q-14 | Closed 11 Dec: native PostgreSQL 16 on the desktop, no Docker. Docker stays optional for the dev container. | — |
 
 ## 15. Sign-off
 

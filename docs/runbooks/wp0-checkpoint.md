@@ -18,8 +18,8 @@ Placeholders in `<angle brackets>` are values you look up; they are never commit
 | R1 accepted in writing | ADR 0006 |
 | Site "Flux – Development" and a tenant app catalogue | Check *SharePoint admin centre > More features > Apps* opens the catalogue |
 | Second test identity (non-admin, Member of the site) | Q-13. Sign in with it in a separate browser profile. Its password is never written down in the repository |
-| Node.js 22, Git, PowerShell 7 and PnP PowerShell on the desktop | `node -v` shows v22 |
-| PostgreSQL 16 | Docker Desktop or native install (Q-14 is still open: either works) |
+| Node.js 22, Git, PowerShell 7 and PnP PowerShell on the desktop | `node -v` shows v22 inside the repo folder. If another Node version is your default, use a version manager such as fnm that switches on `.nvmrc` |
+| PostgreSQL 16 | Native install on port 55432 (Q-14: native, no Docker needed) |
 | James running | Ollama on `127.0.0.1:11435` with `gpt-oss:20b` pulled |
 
 ## 1. Get the code
@@ -41,7 +41,7 @@ Follow section 3 of the same runbook. You end with `%USERPROFILE%\.flux\flux-loc
 
 ## 4. PostgreSQL 16 on port 55432
 
-Docker: `docker compose -f .devcontainer/docker-compose.yml up -d db`. Native: install PostgreSQL 16 on port 55432 and run `CREATE ROLE flux LOGIN PASSWORD '<a local password>'; CREATE DATABASE flux OWNER flux;`.
+Install PostgreSQL 16 natively on port 55432 and, in *SQL Shell*, run `CREATE ROLE flux LOGIN PASSWORD '<a local password>'; CREATE DATABASE flux OWNER flux;`. (If you set this up for the FX-02 proof, it is already done.) Docker is optional: `docker compose -f .devcontainer/docker-compose.yml up -d db` gives the same database.
 
 ## 5. Configure `.env`
 
@@ -125,7 +125,7 @@ The duplicate-submission and expired-lease behaviour is proved by the automated 
 
 ## 11. Clean-machine run (WP0-4)
 
-On any machine with Docker and VS Code: clone, *Reopen in Container*, then `npm run typecheck && npm test` (the dev container sets `FLUX_TEST_DATABASE_URL`). No Microsoft 365 or James is needed. Save the output.
+On a machine with Node.js 22 and PostgreSQL 16 (no Microsoft 365 or James needed): clone, `npm ci`, set `FLUX_TEST_DATABASE_URL` to the local database, then `npm run typecheck` and `npm test`. With Docker and VS Code you can instead *Reopen in Container*, which sets everything up. Save the output.
 
 ## 12. Evidence and sign-off
 
