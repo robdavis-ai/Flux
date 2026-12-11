@@ -1,0 +1,14 @@
+{
+  "name": "@flux/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reading settings from environment variables, port and loopback guards. Shared by the API and the worker.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dev-token": "./src/devToken.ts"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  }
+}

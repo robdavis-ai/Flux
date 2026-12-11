@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS job_fixture;
+DROP TABLE IF EXISTS audit_event;
+DROP TABLE IF EXISTS worker_grant;
+DROP TABLE IF EXISTS membership;
+DROP TABLE IF EXISTS project;
+DROP TABLE IF EXISTS programme;
