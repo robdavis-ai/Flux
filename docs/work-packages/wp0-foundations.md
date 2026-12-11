@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Package ID | WP0 |
-| Status | Draft v0.2 (revised after architecture review, awaiting scope approval) |
+| Status | v0.2 scope approved 11 Dec 2026; built on branch, awaiting checkpoint |
 | Owner (approver) | Rob Davis |
 | Builder | Claude, using the same structure and instructions Copilot uses |
 | Branch | `wp0-technical-proof` |
@@ -94,7 +94,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 
 ## 8. Data model changes
 
-Migration `0001_wp0_minimal`: `programme`, `project`, `membership`, `audit_event`, `job_fixture` (job_id, project_id, lease_id, lease_expires_at, state, result, model_name, model_digest, submitted_lease_id). Composite foreign keys on (project_id, id). The full schema is migration `0002` in WP1.
+Migration `0001_wp0_minimal` (`db/migrations/`): `programme`, `project` (with `operating_mode` solo or team), `membership`, `worker_grant`, `audit_event`, `job_fixture` (job_id, project_id, state, attempts, lease_id, lease_worker_id, lease_expires_at, result, model_name, model_digest, submitted_lease_id). Project-scoped keys are (project_id, id). `worker_grant` was added during the build: section 9 needs "granted projects only" for the worker, which needs a table. The full schema is migration `0002` in WP1.
 
 ## 9. Permissions
 
@@ -160,9 +160,23 @@ Migration `0001_wp0_minimal`: `programme`, `project`, `membership`, `audit_event
 
 | Gate | Who | Date | Notes |
 | --- | --- | --- | --- |
-| Scope approved (build may start) | Rob Davis | | |
+| Scope approved (build may start) | Rob Davis | 11 Dec 2026 | Approved in the project thread ("go") |
 | CI green on package branch | Builder | | |
 | Checkpoint completed | Operator | | |
 | Exit gate evidence reviewed; merged and tagged `wp0-done` | Rob Davis | | |
 
 After sign-off, write the freeze ADRs (identity and membership bootstrap, project integrity, worker lease contract, evidence store, approval and publication semantics) for Rob's review before WP1 starts.
+
+## 16. Build notes (as built)
+
+| Item | Where |
+| --- | --- |
+| Routes (all listed in `ROUTES`) | `GET /health`, `GET /v1/me`, `GET /v1/me/projects`, `GET /v1/projects/{projectId}`, `GET /v1/projects/{projectId}/audit` (Admin), worker `claim`, `renew`, `result`, `fail` |
+| Contract | `packages/contracts/src/index.ts`, generated `packages/contracts/openapi.json` |
+| Token checks (FX-05) | `apps/api/src/auth.ts`: signature, audience, issuer, tenant (`tid`), scope or app role |
+| Lease contract | `apps/api/src/routes/worker.ts`; `ai_unavailable` returns the job to `waiting_for_ai` without using an attempt (proof FINDINGS 5 and 6) |
+| Worker | `apps/worker/`; refuses a non-loopback or forbidden-port AI URL; records model name and Ollama digest |
+| SharePoint shell (FX-06) | `apps/spfx/`; reads tenant properties `FluxApiBaseUrl` and `FluxApiResource`; project switcher; empty Meetings and Actions pages |
+| Operator CLI | `npm run flux-admin -- bootstrap / seed-kestrel / add-member / grant-worker / audit / show-job` |
+| Automated checks | `apps/api/test/authorisation.test.ts` (A04, WP0-2), `apps/api/test/worker-lease.test.ts` and `apps/worker/test/round-trip.test.ts` (WP0-3) |
+| Checkpoint | `docs/runbooks/wp0-checkpoint.md` |
