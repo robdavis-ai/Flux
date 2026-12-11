@@ -38,7 +38,7 @@ The full Core schema (FX-04) is deliberately not built here. It follows once thi
 | --- | --- | --- |
 | Tenant admin | Rob Davis | Creates site and app registration, accepts R1 in writing, grants consent, uploads the package |
 | Programme Admin and member | Rob's normal account | Signs in and sees the test project |
-| Second test identity | Non-admin test account (Q-13) | Proves refusal and audit |
+| Second test identity | Non-admin test account, Member of "Flux – Development" (Q-13, available since 11 Dec); credentials never stored in the repo | Proves refusal and audit |
 | Worker identity | `Flux.Worker` client credentials | Claims and completes the fixture job |
 | Operator | Any authorised person running the checkpoint script | Runs the checkpoint without Claude |
 
@@ -147,14 +147,13 @@ Migration `0001_wp0_minimal`: `programme`, `project`, `membership`, `audit_event
 - Repository `robdavis-ai/flux` (done).
 - ADRs agreed: PostgreSQL, pinned SPFx, Node and npm versions, repo layout.
 - Rob named as tenant admin and R1 accepted in writing.
-- Second test identity available (Q-13).
+- Second test identity available (Q-13, done 11 Dec).
 - D01 (done), Q-12 POC hosting on the desktop (done).
 
 ## 14. Open questions
 
 | ID | Question | Blocks |
 | --- | --- | --- |
-| Q-13 | Can a second, non-admin test account be created in the RPD Services tenant? | Entry gate |
 | Q-14 | Docker Desktop alongside the James GPU setup, or native PostgreSQL? | Checkpoint step 4 |
 
 ## 15. Sign-off
