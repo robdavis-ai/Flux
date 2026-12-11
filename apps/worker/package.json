@@ -1,0 +1,12 @@
+{
+  "name": "@flux/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Flux worker: runs beside James, pulls jobs from the Flux API (outbound only) and calls the local model.",
+  "dependencies": {
+    "@flux/config": "0.1.0",
+    "@flux/contracts": "0.1.0",
+    "jose": "^6.3.1"
+  }
+}
