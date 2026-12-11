@@ -1,0 +1,35 @@
+{
+  "name": "flux",
+  "private": true,
+  "description": "Flux: meeting-to-actions app for SharePoint. Node workspaces hold the API, worker and contracts; the SharePoint package (apps/spfx) has its own package.json and lockfile.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0 <23.0.0"
+  },
+  "workspaces": [
+    "packages/config",
+    "packages/contracts",
+    "apps/api",
+    "apps/worker"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "api": "tsx --env-file-if-exists=.env apps/api/src/server.ts",
+    "worker": "tsx --env-file-if-exists=.env apps/worker/src/index.ts",
+    "james-stub": "tsx --env-file-if-exists=.env apps/worker/src/stub/james-stub.ts",
+    "flux-admin": "tsx --env-file-if-exists=.env apps/api/src/admin/cli.ts",
+    "contracts:openapi": "tsx packages/contracts/scripts/write-openapi.ts",
+    "scan": "npm run scan:identifiers && npm run scan:hosted-ai",
+    "scan:identifiers": "node tools/scan/check-identifiers.mjs",
+    "scan:hosted-ai": "node tools/scan/check-no-hosted-ai.mjs",
+    "test:scan": "node --test tools/scan/scan.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

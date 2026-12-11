@@ -1,0 +1,14 @@
+{
+  "name": "@flux/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Flux API contract: JSON Schemas and TypeScript types for every WP0 route, and the generated openapi.json.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi.json"
+  },
+  "dependencies": {
+    "typebox": "^1.4.9"
+  }
+}

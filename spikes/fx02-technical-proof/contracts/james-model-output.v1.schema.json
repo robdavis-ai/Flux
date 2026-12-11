@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flux.james.draft.model-output/1",
+  "title": "What the model itself must return for one chunk",
+  "description": "Passed to Ollama as the structured-output 'format'. The worker wraps it into the full result contract (adds contract, jobId, transcriptVersionId, model).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposals"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "owner", "due", "segmentId", "excerpt", "confidence"],
+        "properties": {
+          "action": { "type": "string" },
+          "owner": { "type": "string" },
+          "due": { "type": "string" },
+          "segmentId": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "confidence": { "enum": ["low", "medium", "high"] }
+        }
+      }
+    }
+  }
+}

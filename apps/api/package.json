@@ -1,0 +1,15 @@
+{
+  "name": "@flux/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Flux Core API (WP0 routes): token validation, project membership, audit, worker lease routes.",
+  "bin": { "flux-admin": "./src/admin/cli.ts" },
+  "dependencies": {
+    "@flux/config": "0.1.0",
+    "@flux/contracts": "0.1.0",
+    "fastify": "^5.12.8",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  }
+}
