@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "flux",
+    "id": "164440be-4bd3-4dd1-b022-399e49f015e9",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "Flux project",
+      "websiteUrl": "https://example.com",
+      "privacyUrl": "https://example.com/privacy",
+      "termsOfUseUrl": "https://example.com/terms",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Flux: meetings to actions, on SharePoint"
+      },
+      "longDescription": {
+        "default": "Flux workspace (WP0 shell). Calls the Flux API as the signed-in user. The API address comes from tenant properties, so nothing tenant-specific is built into the package."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Flux",
+        "description": "Flux workspace web part",
+        "id": "9452b91c-2ee4-4ad5-9d80-c30c71e88b74",
+        "version": "0.1.0.0"
+      }
+    ],
+    "webApiPermissionRequests": [
+      {
+        "resource": "Flux API",
+        "scope": "access_as_user"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/flux.sppkg"
+  }
+}

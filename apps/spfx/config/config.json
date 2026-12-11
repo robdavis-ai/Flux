@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "flux-app-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/fluxApp/FluxAppWebPart.js",
+          "manifest": "./src/webparts/fluxApp/FluxAppWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "FluxAppWebPartStrings": "lib/webparts/fluxApp/loc/{locale}.js"
+  }
+}

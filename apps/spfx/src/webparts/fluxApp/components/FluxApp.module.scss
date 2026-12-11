@@ -1,0 +1,20 @@
+@import '~@fluentui/react/dist/sass/References.scss';
+
+.fluxApp {
+  padding: 1em 0;
+  color: "[theme:bodyText, default: #323130]";
+  max-width: 1100px;
+}
+.header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.title { margin: 0; }
+.note { color: "[theme:neutralSecondary, default: #605e5c]"; font-size: 12px; }
+.checks { list-style: none; padding-left: 0; }
+.checks li { margin: 4px 0; }
+.ok { color: "[theme:green, default: #107c10]"; }
+.fail { color: "[theme:redDark, default: #a4262c]"; }
+.pending { color: "[theme:neutralSecondary, default: #605e5c]"; }
+.detail { color: "[theme:bodyText, default: #323130]"; font-size: 12px; margin-left: 1.2em; word-break: break-all; }
+.empty { padding: 2em 0; color: "[theme:neutralSecondary, default: #605e5c]"; }
+.facts { border-collapse: collapse; }
+.facts th { text-align: left; padding: 4px 16px 4px 0; font-weight: 600; }
+.facts td { padding: 4px 0; }
