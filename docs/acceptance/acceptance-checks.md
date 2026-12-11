@@ -1,0 +1,15 @@
+# Flux acceptance checks (A01 to A07)
+
+This file is the authoritative wording of the first-release acceptance checks. Each check has one owning backlog item set, a test environment, a pass condition and the work package gate where it closes. A check passes only when its evidence is linked here.
+
+> Status: draft from the Flux design pack v0.2 (9 Dec 2026). A01 to A06 still need reconciling with the upstream Copilot Design Brief and the inferred requirement titles M01.01 to M01.08 (Q-02).
+
+| Check | Requirement | Owning items | Pass condition | Test environment | Gate | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| A01 | M01.01 to M01.03 | FX-02, FX-06, FX-07, FX-08, FX-10, FX-11, FX-12, FX-20 | A signed-in user imports a synthetic transcript from SharePoint, confirms the project, and receives validated draft proposals from real James with exact evidence anchors (segment ID and offsets). FX-20 evaluation thresholds are met. Audio repeat is FX-22, outside the POC. | Rob's desktop with real James | WP1 | |
+| A02 | M01.04, M01.05 | FX-11, FX-13, FX-14, FX-15, FX-16 | Drafts and rejected proposals create no action. The API, not only the UI, enforces Owner and Due. An approved proposal revision publishes one action with all seven fields and an evidence link that opens the exact transcript version and excerpt. Rejected proposals stay visible in meeting history. | CI and desktop | Review and publish in WP2; closed in WP3 | |
+| A03 | M01.06, M01.08 | FX-15 | Crash mid-publish, overlapping retries, lost-response replay after commit and proposal revision races each end with exactly one action in the correct project and the same publication receipt. | CI | WP2 | |
+| A04 | M01.07 | FX-03, FX-05, FX-19 | A non-member cannot read evidence, see drafts or publish through direct API calls; cross-project object IDs are refused; tokens from another tenant are refused; the worker cannot touch jobs outside its granted projects. Approvals and denials are audited. | CI and a second test identity | WP0 for its own routes; closed in WP3 | |
+| A05 | M01.03, M01.06 | FX-09, FX-10, FX-12, FX-18 | With no paid AI credentials, inference egress blocked and Microsoft 365 reachable: stop James, then separately stop the worker, while Core screens stay usable and jobs wait. On restart exactly one result is committed per job. Known POC limit: shutting down the desktop stops Core too. | Rob's desktop with real James | WP1 | |
+| A06 | M01.05, M01.06 | FX-17 | A corrected transcript creates a new version and supersedes unreviewed drafts. A published action changes only through an approved amendment, keeps the same Action ID and its evidence history. Stale worker results and decisions against old revisions are refused. | CI and desktop | WP3 | |
+| A07 | Portability and independence | FX-01, FX-21, FX-27, FX-28 | A developer who has never used Claude on Flux, using only this repository and GitHub Copilot on a clean laptop, deploys the same tagged release to a second clean tenant, runs A01 to A06, and makes and releases one change, without help from the builder or access to Rob's PC. | Second tenant and clean laptop | WP4 | |
